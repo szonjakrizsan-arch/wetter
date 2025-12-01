@@ -2,10 +2,543 @@
 <html lang="hu">
 <head>
   <meta charset="UTF-8" />
-  <title>BalatonGo – Feltöltés folyamatban</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BalatonGo – Időjárás kereső</title>
+
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: rgba(15, 23, 42, 0.92);
+      --panel-soft: rgba(15, 23, 42, 0.7);
+      --accent: #fb923c;
+      --accent-soft: rgba(251, 146, 60, 0.15);
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --error: #f97373;
+      --ok: #4ade80;
+      --radius-xl: 26px;
+      --radius-md: 18px;
+      --radius-sm: 12px;
+      --shadow-soft: 0 18px 45px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 10%, #1e293b 0, transparent 60%),
+        radial-gradient(circle at 90% 0, #0f172a 0, transparent 55%),
+        radial-gradient(circle at 50% 120%, #1e293b 0, #020617 55%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.9), #020617);
+      border-radius: 30px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 16px 18px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(
+        135deg,
+        rgba(15, 23, 42, 0.98),
+        rgba(15, 23, 42, 0.85)
+      );
+    }
+
+    .logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 16px;
+      background: radial-gradient(circle at 30% 0, #38bdf8, #0e7490);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 25px rgba(59, 130, 246, 0.45);
+      font-size: 22px;
+    }
+
+    .logo-text-main {
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      font-size: 15px;
+    }
+
+    .logo-text-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    main {
+      padding: 18px 18px 16px;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+    }
+
+    .subtitle {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .search-card {
+      background: var(--panel);
+      border-radius: var(--radius-xl);
+      padding: 16px 14px 14px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.8);
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+
+    .field-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(15, 23, 42, 0.95);
+      padding: 10px 12px;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+    }
+
+    input[type="text"]::placeholder {
+      color: rgba(148, 163, 184, 0.7);
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(251, 146, 60, 0.7);
+    }
+
+    button {
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .btn-main {
+      min-width: 110px;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, #fb923c, #f97316);
+      color: #0f172a;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 14px 30px rgba(251, 146, 60, 0.55);
+      transition: transform 0.12s ease, box-shadow 0.12s ease,
+        filter 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn-main:active {
+      transform: translateY(1px);
+      box-shadow: 0 8px 20px rgba(30, 64, 175, 0.6);
+      filter: brightness(0.95);
+    }
+
+    .btn-secondary {
+      margin-top: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--muted);
+      border: 1px dashed rgba(148, 163, 184, 0.4);
+      font-size: 12px;
+    }
+
+    .status {
+      min-height: 20px;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    .status.error {
+      color: var(--error);
+    }
+
+    .status.ok {
+      color: var(--ok);
+    }
+
+    .result-card {
+      margin-top: 14px;
+      padding: 14px 12px 12px;
+      border-radius: var(--radius-xl);
+      background: radial-gradient(circle at top left, #0f172a, #020617);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      display: none;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .result-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .result-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .temp-big {
+      font-size: 32px;
+      font-weight: 600;
+      display: flex;
+      align-items: baseline;
+      gap: 2px;
+    }
+
+    .temp-unit {
+      font-size: 18px;
+      color: var(--muted);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .chip {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #fed7aa;
+      border: 1px solid rgba(251, 146, 60, 0.5);
+    }
+
+    .meta-line {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    footer {
+      padding: 10px 16px 12px;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid rgba(15, 23, 42, 0.9);
+      background: linear-gradient(
+        180deg,
+        rgba(15, 23, 42, 0.95),
+        rgba(2, 6, 23, 0.98)
+      );
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    footer a {
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 11px;
+    }
+
+    @media (max-width: 480px) {
+      .app {
+        border-radius: 0;
+        max-width: 100%;
+        min-height: 100vh;
+      }
+    }
+  </style>
 </head>
 <body>
-  <h1>BalatonGo – készül az alkalmazás…</h1>
-  <p>A fájlstruktúra építése folyamatban van.</p>
+  <div class="app">
+    <header>
+      <div class="logo-wrap">
+        <div class="logo-icon">🌤️</div>
+        <div>
+          <div class="logo-text-main">BalatonGo – Időjárás</div>
+          <div class="logo-text-sub">Külön oldal, stabil API-val</div>
+        </div>
+      </div>
+      <div class="pill">
+        <span>Open-Meteo</span>
+        <span>API</span>
+      </div>
+    </header>
+
+    <main>
+      <h1>Időjárás kereső</h1>
+      <p class="subtitle">
+        Adj meg egy települést (pl. <strong>Szombathely</strong>,
+        <strong>Zamárdi</strong>, <strong>Budapest</strong>), és lekérjük az
+        aktuális időjárást.
+      </p>
+
+      <section class="search-card">
+        <label for="cityInput">Település neve</label>
+        <div class="field-row">
+          <input
+            id="cityInput"
+            type="text"
+            placeholder="Pl. Balatonfüred, Szeged, Graz…"
+            autocomplete="off"
+          />
+          <button id="searchBtn" class="btn-main">
+            <span>Induljunk!</span>
+            <span>🚴‍♀️</span>
+          </button>
+        </div>
+
+        <p id="status" class="status"></p>
+
+        <div id="resultCard" class="result-card">
+          <div class="result-header">
+            <div>
+              <div id="resultTitle" class="result-title">Város</div>
+              <div id="resultSub" class="result-sub">Koordináták</div>
+            </div>
+            <div class="temp-big">
+              <span id="resultTemp">--</span>
+              <span class="temp-unit">°C</span>
+            </div>
+          </div>
+
+          <div class="chips">
+            <span id="chipWind" class="chip">Szél: -- km/h</span>
+            <span id="chipRain" class="chip">Csapadék: -- mm</span>
+            <span id="chipFeels" class="chip">Hőérzet: -- °C</span>
+          </div>
+
+          <div class="meta-line">
+            <span id="metaUpdated">Frissítve: --</span>
+            <span id="metaSource">Forrás: open-meteo.com</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn-secondary"
+          onclick="window.location.href='https://codepen.io/Szonja-1/full/...'">
+          ← Vissza a BalatonGo fő appra
+        </button>
+      </section>
+    </main>
+
+    <footer>
+      <span>© 2025 BalatonGo – Wetter modul GitHub Pages-en</span>
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
+        open-meteo.com
+      </a>
+    </footer>
+  </div>
+
+  <script>
+    const cityInput = document.getElementById("cityInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const statusEl = document.getElementById("status");
+    const resultCard = document.getElementById("resultCard");
+    const resultTitle = document.getElementById("resultTitle");
+    const resultSub = document.getElementById("resultSub");
+    const resultTemp = document.getElementById("resultTemp");
+    const chipWind = document.getElementById("chipWind");
+    const chipRain = document.getElementById("chipRain");
+    const chipFeels = document.getElementById("chipFeels");
+    const metaUpdated = document.getElementById("metaUpdated");
+
+    function setStatus(message, type = "") {
+      statusEl.textContent = message || "";
+      statusEl.className = "status" + (type ? " " + type : "");
+    }
+
+    async function fetchWeatherForCity(cityName) {
+      if (!cityName || cityName.trim().length < 2) {
+        setStatus("Kérlek, adj meg egy településnevet.", "error");
+        resultCard.style.display = "none";
+        return;
+      }
+
+      const query = cityName.trim();
+
+      setStatus("Keresés folyamatban…", "");
+      resultCard.style.display = "none";
+
+      try {
+        // 1) Geokódolás – város → koordináták
+        const geoUrl =
+          "https://geocoding-api.open-meteo.com/v1/search?name=" +
+          encodeURIComponent(query) +
+          "&count=1&language=hu&format=json";
+
+        const geoRes = await fetch(geoUrl);
+        if (!geoRes.ok) throw new Error("Geokódolási hiba");
+
+        const geoData = await geoRes.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+          setStatus(
+            "Nem találtunk ilyen települést. Próbáld pontosabban (pl. ország nélkül, csak a városnév).",
+            "error"
+          );
+          return;
+        }
+
+        const place = geoData.results[0];
+        const { latitude, longitude, name, country, admin1 } = place;
+
+        // 2) Időjárás lekérése
+        const weatherUrl =
+          "https://api.open-meteo.com/v1/forecast?latitude=" +
+          latitude +
+          "&longitude=" +
+          longitude +
+          "&current_weather=true&hourly=temperature_2m,apparent_temperature,precipitation,wind_speed_10m&timezone=auto";
+
+        const weatherRes = await fetch(weatherUrl);
+        if (!weatherRes.ok) throw new Error("Időjárás API hiba");
+
+        const weatherData = await weatherRes.json();
+
+        if (!weatherData.current_weather) {
+          setStatus(
+            "Nem sikerült lekérni az aktuális adatokat ehhez a helyhez.",
+            "error"
+          );
+          return;
+        }
+
+        const current = weatherData.current_weather;
+        const temp = current.temperature;
+        const wind = current.windspeed;
+        const time = current.time;
+
+        let feels = temp;
+        let rain = 0;
+        try {
+          const hourlyTimes = weatherData.hourly.time;
+          const idx = hourlyTimes.indexOf(time);
+          if (idx !== -1) {
+            feels = weatherData.hourly.apparent_temperature[idx];
+            rain = weatherData.hourly.precipitation[idx];
+          }
+        } catch (e) {}
+
+        // UI frissítés
+        resultTitle.textContent = name;
+        const parts = [];
+        if (admin1) parts.push(admin1);
+        if (country) parts.push(country);
+        parts.push(`(${latitude.toFixed(2)}, ${longitude.toFixed(2)})`);
+        resultSub.textContent = parts.join(" · ");
+
+        resultTemp.textContent =
+          typeof temp === "number" ? temp.toFixed(1) : "--";
+
+        chipWind.textContent =
+          "Szél: " +
+          (typeof wind === "number" ? wind.toFixed(1) + " km/h" : "--");
+        chipRain.textContent =
+          "Csapadék: " +
+          (typeof rain === "number" ? rain.toFixed(1) + " mm" : "--");
+        chipFeels.textContent =
+          "Hőérzet: " +
+          (typeof feels === "number" ? feels.toFixed(1) + " °C" : "--");
+
+        const d = new Date(time);
+        metaUpdated.textContent =
+          "Frissítve: " +
+          d.toLocaleString("hu-HU", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+
+        resultCard.style.display = "block";
+        setStatus("Sikeres lekérés.", "ok");
+      } catch (err) {
+        console.error(err);
+        setStatus("Nem sikerült lekérni az adatokat.", "error");
+        resultCard.style.display = "none";
+      }
+    }
+
+    searchBtn.addEventListener("click", () => {
+      fetchWeatherForCity(cityInput.value);
+    });
+
+    cityInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        fetchWeatherForCity(cityInput.value);
+      }
+    });
+  </script>
 </body>
 </html>
